@@ -1,0 +1,14 @@
+timestamp,source,input_chars,elapsed_sec,input_tokens,output_tokens,output_file
+2026-12-01 13:40:30,https://www.youtube.com/watch?v=aircAruvnKk,17441,29.35,5713,2230,evidence/lecture1_notes.md
+2026-12-01 13:55:10,https://www.youtube.com/watch?v=IHZwWFHWa-w,19666,573.89,6432,1203,evidence/lecture2_notes.md
+2026-12-01 13:55:38,https://www.youtube.com/watch?v=Ilg3gGewQ5U,12420,27.41,4177,1223,evidence/lecture3_notes.md
+2026-12-01 13:56:09,https://www.youtube.com/watch?v=wjZofJX0v4M,28478,30.37,8974,1129,evidence/lecture4_notes.md
+2026-12-01 13:56:40,https://www.youtube.com/watch?v=eMlx5fFNoYc,27299,30.36,8734,1242,evidence/lecture5_notes.md
+2026-12-01 14:44:28,evidence/sample_lecture.txt,598,3.13,414,966,evidence/sample_notes.md
+2026-12-01 14:55:12,evidence/sample_lecture.txt,598,4.42,414,980,evidence/demo_notes.md
+2026-12-03 12:49:06,evidence/sample_lecture.txt,598,3.76,414,934,evidence/demo_notes.md
+2026-12-03 12:49:45,evidence/sample_lecture.txt,598,9.61,414,991,evidence/demo_notes.md
+2026-12-03 13:05:43,evidence/sample_lecture.txt,598,4.52,414,983,evidence/demo_notes.md
+2026-12-03 13:17:41,evidence/sample_lecture.txt,598,23.2,414,1088,evidence/demo_notes.md
+2026-12-03 13:25:46,evidence/sample_lecture.txt,598,6.35,414,1073,evidence/demo_notes.md
+2026-12-03 13:27:03,evidence/sample_lecture.txt,598,8.17,414,1077,evidence/demo_notes.md
