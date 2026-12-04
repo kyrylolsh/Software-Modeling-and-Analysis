@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyCards AI — Локальний генератор флеш-карток</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 24px 18px 48px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.55rem; }
+    .subtitle { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--ok); }
+    .dot.err { background: var(--err); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+    }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+    .card-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    label {
+      display: block;
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    textarea, input, select {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font: inherit;
+      font-size: 0.94rem;
+    }
+    textarea { min-height: 195px; resize: vertical; }
+    textarea:focus, input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+    .chip {
+      background: var(--panel-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .chip:hover { color: var(--text); border-color: var(--accent); }
+
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    button.primary {
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+    button.primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary:hover:not(:disabled) { border-color: var(--accent); }
+    button.danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .status-bar {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      display: none;
+    }
+    .status-bar.visible { display: block; }
+    .status-bar.error { border-color: var(--err); color: #fecaca; background: rgba(239,68,68,0.12); }
+    .status-bar.warn { border-color: var(--warn); color: #fde68a; background: rgba(245,158,11,0.12); }
+    .status-bar.ok { border-color: var(--ok); color: #bbf7d0; background: rgba(34,197,94,0.1); }
+
+    .stream-box {
+      margin-top: 12px;
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      max-height: 160px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      display: none;
+    }
+    .stream-box.visible { display: block; }
+
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 26px 0 14px;
+    }
+    .stats { font-size: 0.86rem; color: var(--muted); }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .flashcard {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 210px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .flashcard:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .flashcard.flipped { background: #172554; border-color: #3b82f6; }
+    .flashcard.known { border-color: var(--ok); }
+    .fc-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .fc-tag {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .fc-body { font-size: 0.98rem; flex-grow: 1; white-space: pre-wrap; }
+    .fc-hint { font-size: 0.78rem; color: var(--muted); margin-top: 12px; }
+    .fc-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+      gap: 8px;
+    }
+    .mini-btn {
+      font-size: 0.78rem;
+      padding: 5px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .mini-btn.active { background: rgba(34,197,94,0.2); border-color: var(--ok); color: #bbf7d0; }
+    .hint-text { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>StudyCards AI</h1>
+        <div class="subtitle">Локальний генератор флеш-карток із конспекту (OpenAI-сумісний API • Ollama)</div>
+      </div>
+      <div class="badge" id="serverBadge" title="Натисніть, щоб перевірити підключення" style="cursor:pointer">
+        <span class="dot" id="statusDot"></span>
+        <span id="serverStatusText">Перевірка сервера...</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card-box">
+        <label for="notesInput">Текст конспекту або навчального матеріалу</label>
+        <textarea id="notesInput" placeholder="Вставте сюди уривок лекції, визначення або технічну документацію..."></textarea>
+
+        <div class="presets">
+          <span style="font-size:0.82rem;color:var(--muted);align-self:center;">Приклади:</span>
+          <button class="chip" type="button" data-preset="llm">Локальні LLM і KV-кеш</button>
+          <button class="chip" type="button" data-preset="docker">Docker і HTTP</button>
+          <button class="chip" type="button" data-preset="code">Python із кодом</button>
+          <button class="chip" type="button" data-preset="empty">Очистити</button>
+        </div>
+
+        <div class="actions">
+          <button class="primary" id="generateBtn" type="button">Згенерувати картки</button>
+          <button class="danger" id="stopBtn" type="button" style="display:none">Зупинити</button>
+          <button class="secondary" id="toggleRawBtn" type="button">Показати сирий стрім</button>
+        </div>
+
+        <div id="statusBar" class="status-bar"></div>
+        <pre id="streamBox" class="stream-box"></pre>
+      </div>
+
+      <div class="card-box">
+        <div style="font-weight:700;margin-bottom:12px;">Параметри моделі та генерації</div>
+
+        <div style="margin-bottom:12px;">
+          <label for="baseUrl">Адреса OpenAI-сумісного API</label>
+          <input id="baseUrl" type="text" value="http://localhost:11434/v1" />
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="modelName">Модель</label>
+            <input id="modelName" type="text" value="gemma3:4b" />
+          </div>
+          <div>
+            <label for="cardCount">Кількість карток</label>
+            <select id="cardCount">
+              <option value="3">3 картки</option>
+              <option value="5" selected>5 карток</option>
+              <option value="7">7 карток</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row-3">
+          <div>
+            <label for="temperature">Temperature</label>
+            <input id="temperature" type="number" step="0.1" min="0" max="1.5" value="0.2" />
+          </div>
+          <div>
+            <label for="maxTokens">Max tokens</label>
+            <input id="maxTokens" type="number" step="50" min="150" max="2048" value="900" />
+          </div>
+          <div>
+            <label for="timeoutSec">Таймаут (с)</label>
+            <input id="timeoutSec" type="number" min="5" max="180" value="45" />
+          </div>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <label for="difficulty">Рівень складності питань</label>
+          <select id="difficulty">
+            <option value="базовий (визначення та факти)">Базовий (визначення та факти)</option>
+            <option value="середній (розуміння і порівняння)" selected>Середній (розуміння і порівняння)</option>
+            <option value="складний (прикладні ситуації та нюанси)">Складний (прикладні ситуації)</option>
+          </select>
+        </div>
+
+        <div class="hint-text">
+          <b>Обґрунтування параметрів:</b> <code>gemma3:4b</code> (non-thinking, 2.6 GB) дає 27.4 tok/s без витоку міркувань;
+          <code>temperature=0.2</code> мінімізує галюцинації й тримає валідний JSON;
+          <code>max_tokens=900</code> захищає від зациклення.
+        </div>
+      </div>
+    </div>
+
+    <div class="results-header" id="resultsHeader" style="display:none">
+      <div>
+        <strong id="cardsTitle">Згенеровані картки</strong>
+        <div class="stats" id="metricsText"></div>
+      </div>
+      <div class="actions" style="margin-top:0">
+        <button class="secondary" id="flipAllBtn" type="button">Перевернути всі</button>
+        <button class="secondary" id="exportCsvBtn" type="button">Експорт CSV (Anki)</button>
+      </div>
+    </div>
+
+    <div class="cards-grid" id="cardsGrid"></div>
+  </div>
+
+  <script>
+    const PRESETS = {
+      llm: `Квантизація зменшує точність ваг мовної моделі з FP16 до INT4 або INT8, що скорочує споживання пам'яті у 2–4 рази та прискорює авторегресивну генерацію (оскільки фаза decode обмежена пропускною здатністю пам'яті — memory-bandwidth bound).
+KV-кеш зберігає матриці ключів (Keys) і значень (Values) усіх попередніх токенів, щоб на кожному новому кроці не перераховувати механізм уваги (attention) з нуля.
+TTFT (Time To First Token) вимірює затримку до появи першого токена відповіді; на неї впливає довжина промпта (фаза prefill, compute-bound) і черга паралельних запитів на сервері.`,
+      docker: `Docker-контейнер ізолює застосунок разом із його бібліотеками та конфігурацією, але використовує спільне ядро хостової операційної системи, тому стартує за секунди й витрачає менше RAM, ніж віртуальна машина.
+Під час роботи з HTTP API важливо розрізняти статуси помилок: 400 Bad Request означає некоректний запит клієнта, 401 Unauthorized — відсутню або невалідну автентифікацію, 429 Too Many Requests — перевищення ліміту запитів (rate limit), а 503 Service Unavailable — тимчасову перевантаженість сервера.`,
+      code: `У Python спискове включення (list comprehension) виду [x * 2 for x in nums if x > 0] створює новий список у пам'яті одразу, тоді як генераторний вираз (x * 2 for x in nums if x > 0) обчислює елементи ліниво (по одному через next()), економлячи оперативну пам'ять на великих наборах даних.
+При роботі з файлами конструкція with open("data.txt", "r", encoding="utf-8") as f: використовує контекстний менеджер і гарантує автоматичне закриття файлу навіть у разі виникнення винятку.`
+    };
+
+    const SYSTEM_PROMPT = `Ти — точний освітній асистент для створення флеш-карток українською мовою.
+Твоє завдання: на основі наданого тексту конспекту згенерувати до вказаної кількості флеш-карток.
+
+СУВОРІ ПРАВИЛА:
+1. Використовуй ЛИШЕ факти з наданого тексту. НЕ вигадуй додаткову інформацію.
+2. Не дублюй питання — кожна картка має перевіряти окремий факт із тексту. Якщо фактів менше, ніж запитано, створи менше карток.
+3. Якщо текст не містить навчальних фактів (набір випадкових символів, привітання, нісенітниця), поверни порожній JSON-масив: []
+4. Відповідай ВИКЛЮЧНО валідним JSON-масивом без жодного тексту до або після нього.
+5. Формат кожного елемента: {"tag": "коротка тема 1-2 слова", "question": "чітке питання", "answer": "стисла точна відповідь"}.
+6. Якщо в тексті є код або спецсимволи, коректно екрануй лапки всередині JSON.
+
+Приклад правильної відповіді:
+[
+  {"tag": "KV-кеш", "question": "Для чого використовується KV-кеш під час генерації тексту?", "answer": "Щоб зберігати ключі й значення попередніх токенів і не перераховувати attention з нуля на кожному кроці."}
+]`;
+
+    const els = {
+      notes: document.getElementById("notesInput"),
+      baseUrl: document.getElementById("baseUrl"),
+      model: document.getElementById("modelName"),
+      count: document.getElementById("cardCount"),
+      temp: document.getElementById("temperature"),
+      maxTokens: document.getElementById("maxTokens"),
+      timeout: document.getElementById("timeoutSec"),
+      difficulty: document.getElementById("difficulty"),
+      generateBtn: document.getElementById("generateBtn"),
+      stopBtn: document.getElementById("stopBtn"),
+      toggleRawBtn: document.getElementById("toggleRawBtn"),
+      statusBar: document.getElementById("statusBar"),
+      streamBox: document.getElementById("streamBox"),
+      cardsGrid: document.getElementById("cardsGrid"),
+      resultsHeader: document.getElementById("resultsHeader"),
+      cardsTitle: document.getElementById("cardsTitle"),
+      metricsText: document.getElementById("metricsText"),
+      flipAllBtn: document.getElementById("flipAllBtn"),
+      exportCsvBtn: document.getElementById("exportCsvBtn"),
+      serverBadge: document.getElementById("serverBadge"),
+      statusDot: document.getElementById("statusDot"),
+      serverStatusText: document.getElementById("serverStatusText")
+    };
+
+    let controller = null;
+    let currentCards = [];
+    let showRaw = false;
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function setStatus(msg, type = "") {
+      els.statusBar.textContent = msg;
+      els.statusBar.className = "status-bar visible" + (type ? " " + type : "");
+    }
+
+    async function checkServer() {
+      const base = els.baseUrl.value.trim().replace(/\/+$/, "");
+      els.serverStatusText.textContent = "Перевірка...";
+      els.statusDot.className = "dot";
+      try {
+        const res = await fetch(`${base}/models`, { signal: AbortSignal.timeout(4000) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const names = (data.data || []).map(m => m.id);
+        els.statusDot.className = "dot ok";
+        els.serverStatusText.textContent = `Сервер онлайн (${names.length} моделей)`;
+      } catch (e) {
+        els.statusDot.className = "dot err";
+        els.serverStatusText.textContent = "Сервер недоступний (перевірте Ollama / CORS)";
+      }
+    }
+
+    function extractJsonArray(rawText) {
+      const cleaned = rawText
+        .replace(/^\x60{3}(?:json)?\s*/i, "")
+        .replace(/\s*\x60{3}$/i, "")
+        .trim();
+
+      try {
+        const direct = JSON.parse(cleaned);
+        if (Array.isArray(direct)) return direct;
+      } catch (_) {}
+
+      const match = cleaned.match(/\[[\s\S]*\]/);
+      if (match) {
+        const parsed = JSON.parse(match[0]);
+        if (Array.isArray(parsed)) return parsed;
+      }
+      throw new Error("Модель повернула текст, який не є валідним JSON-масивом.");
+    }
+
+    function renderCards() {
+      els.cardsGrid.innerHTML = "";
+      if (!currentCards.length) {
+        els.resultsHeader.style.display = "none";
+        return;
+      }
+      els.resultsHeader.style.display = "flex";
+      const knownCount = currentCards.filter(c => c.known).length;
+      els.cardsTitle.textContent = `Згенеровані картки: ${currentCards.length} (вивчено: ${knownCount}/${currentCards.length})`;
+
+      currentCards.forEach((card, idx) => {
+        const div = document.createElement("div");
+        div.className = `flashcard${card.flipped ? " flipped" : ""}${card.known ? " known" : ""}`;
+        div.innerHTML = `
+          <div>
+            <div class="fc-top">
+              <span class="fc-tag">${escapeHtml(card.tag || "Конспект")}</span>
+              <span>#${idx + 1} • ${card.flipped ? "ВІДПОВІДЬ" : "ПИТАННЯ"}</span>
+            </div>
+            <div class="fc-body">${escapeHtml(card.flipped ? card.answer : card.question)}</div>
+            <div class="fc-hint">Натисніть на картку, щоб перевернути</div>
+          </div>
+          <div class="fc-footer">
+            <button type="button" class="mini-btn ${card.known ? "active" : ""}" data-known="${idx}">
+              ${card.known ? "✓ Знаю" : "Позначити як вивчене"}
+            </button>
+          </div>
+        `;
+        div.addEventListener("click", (e) => {
+          if (e.target.closest("[data-known]")) {
+            card.known = !card.known;
+          } else {
+            card.flipped = !card.flipped;
+          }
+          renderCards();
+        });
+        els.cardsGrid.appendChild(div);
+      });
+    }
+
+    async function generateCards() {
+      const notes = els.notes.value.trim();
+      if (!notes) {
+        setStatus("Введіть текст конспекту перед генерацією.", "warn");
+        return;
+      }
+      if (notes.length < 25) {
+        setStatus("Текст занадто короткий (менше 25 символів). Додайте хоча б одне змістовне речення.", "warn");
+        return;
+      }
+
+      const base = els.baseUrl.value.trim().replace(/\/+$/, "");
+      const model = els.model.value.trim();
+      const count = Number(els.count.value);
+      const temperature = Number(els.temp.value);
+      const maxTokens = Number(els.maxTokens.value);
+      const timeoutSec = Math.max(5, Number(els.timeout.value) || 45);
+      const difficulty = els.difficulty.value;
+
+      if (!model) {
+        setStatus("Вкажіть назву моделі (наприклад, gemma3:4b).", "warn");
+        return;
+      }
+
+      controller = new AbortController();
+      let timedOut = false;
+      const timer = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, timeoutSec * 1000);
+
+      els.generateBtn.disabled = true;
+      els.stopBtn.style.display = "inline-block";
+      els.streamBox.textContent = "";
+      if (showRaw) els.streamBox.classList.add("visible");
+      setStatus("Надсилання запиту до локальної моделі... Очікування першого токена (TTFT)...");
+
+      const tStart = performance.now();
+      let tFirst = null;
+      let rawOutput = "";
+      let chunkCount = 0;
+
+      const payloadBody = {
+        model,
+        temperature,
+        max_tokens: maxTokens,
+        stream: true,
+        messages: [
+          { role: "system", content: SYSTEM_PROMPT },
+          {
+            role: "user",
+            content: `Створи до ${count} унікальних флеш-карток рівня "${difficulty}" виключно за цим текстом:\n\n"""\n${notes}\n"""`
+          }
+        ]
+      };
+      if (model.toLowerCase().includes("qwen3")) {
+        payloadBody.reasoning_effort = "none";
+      }
+
+      try {
+        const res = await fetch(`${base}/chat/completions`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer local"
+          },
+          signal: controller.signal,
+          body: JSON.stringify(payloadBody)
+        });
+
+        if (!res.ok) {
+          const errBody = await res.text().catch(() => "");
+          if (res.status === 404) {
+            throw new Error(`Модель "${model}" не знайдена на сервері (HTTP 404). Виконайте: ollama pull ${model}`);
+          }
+          throw new Error(`Сервер повернув помилку HTTP ${res.status}: ${errBody.slice(0, 200)}`);
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith("data:")) continue;
+            const payload = trimmed.slice(5).trim();
+            if (payload === "[DONE]") continue;
+            try {
+              const parsed = JSON.parse(payload);
+              const delta = parsed.choices?.[0]?.delta?.content;
+              if (delta) {
+                if (tFirst === null) tFirst = performance.now();
+                rawOutput += delta;
+                chunkCount++;
+                els.streamBox.textContent = rawOutput;
+                els.streamBox.scrollTop = els.streamBox.scrollHeight;
+                const elapsed = ((performance.now() - tStart) / 1000).toFixed(1);
+                setStatus(`Генерація у процесі... Отримано фрагментів: ${chunkCount} (${elapsed} с)`);
+              }
+            } catch (_) {}
+          }
+        }
+
+        const totalSec = (performance.now() - tStart) / 1000;
+        const ttftSec = tFirst ? (tFirst - tStart) / 1000 : totalSec;
+
+        if (!rawOutput.trim()) {
+          throw new Error("Модель повернула порожню відповідь. Перевірте параметри моделі та ліміт токенів.");
+        }
+
+        const parsedCards = extractJsonArray(rawOutput);
+        const validCards = parsedCards
+          .filter(c => c && typeof c.question === "string" && typeof c.answer === "string" && c.question.trim() && c.answer.trim())
+          .map(c => ({
+            tag: (c.tag || "Конспект").trim(),
+            question: c.question.trim(),
+            answer: c.answer.trim(),
+            flipped: false,
+            known: false
+          }));
+
+        if (!validCards.length) {
+          currentCards = [];
+          renderCards();
+          setStatus("Модель не знайшла навчальних фактів у тексті (повернула порожній список карток).", "warn");
+          return;
+        }
+
+        currentCards = validCards;
+        renderCards();
+        els.metricsText.textContent = `Модель: ${model} • TTFT: ${ttftSec.toFixed(2)} с • Повний час: ${totalSec.toFixed(2)} с • temp=${temperature}, max_tokens=${maxTokens}`;
+        setStatus(`Готово! Згенеровано ${validCards.length} карток за ${totalSec.toFixed(2)} с (TTFT: ${ttftSec.toFixed(2)} с).`, "ok");
+
+      } catch (err) {
+        if (err.name === "AbortError") {
+          setStatus(
+            timedOut
+              ? `Таймаут запиту (${timeoutSec} с). Спробуйте зменшити кількість карток або збільшити таймаут.`
+              : "Генерацію зупинено користувачем.",
+            "warn"
+          );
+        } else if (err instanceof TypeError && /fetch/i.test(err.message)) {
+          setStatus(
+            "Не вдалося підключитися до локального сервера. Переконайтеся, що Ollama запущена з OLLAMA_ORIGINS=\"*\" на " + base,
+            "error"
+          );
+        } else {
+          els.streamBox.classList.add("visible");
+          showRaw = true;
+          els.toggleRawBtn.textContent = "Сховати сирий стрім";
+          setStatus(`Помилка обробки відповіді: ${err.message}`, "error");
+        }
+      } finally {
+        clearTimeout(timer);
+        controller = null;
+        els.generateBtn.disabled = false;
+        els.stopBtn.style.display = "none";
+      }
+    }
+
+    document.querySelectorAll("[data-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.preset;
+        els.notes.value = key === "empty" ? "" : PRESETS[key];
+      });
+    });
+
+    els.generateBtn.addEventListener("click", generateCards);
+    els.stopBtn.addEventListener("click", () => controller?.abort());
+    els.serverBadge.addEventListener("click", checkServer);
+
+    els.toggleRawBtn.addEventListener("click", () => {
+      showRaw = !showRaw;
+      els.streamBox.classList.toggle("visible", showRaw);
+      els.toggleRawBtn.textContent = showRaw ? "Сховати сирий стрім" : "Показати сирий стрім";
+    });
+
+    els.flipAllBtn.addEventListener("click", () => {
+      const anyUnflipped = currentCards.some(c => !c.flipped);
+      currentCards.forEach(c => { c.flipped = anyUnflipped; });
+      renderCards();
+    });
+
+    els.exportCsvBtn.addEventListener("click", () => {
+      if (!currentCards.length) return;
+      const csvEscape = s => `"${String(s).replaceAll('"', '""')}"`;
+      const rows = [["Question", "Answer", "Tag"], ...currentCards.map(c => [c.question, c.answer, c.tag])];
+      const csv = "\uFEFF" + rows.map(r => r.map(csvEscape).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "studycards_anki.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    els.notes.value = PRESETS.llm;
+    checkServer();
+  </script>
+</body>
+</html>
