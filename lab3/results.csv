@@ -1,0 +1,5 @@
+task,model,val_loss,accuracy,inference_time_sec,context_len,n_layers,n_heads,embed_dim
+language_modeling,mini_gpt_small,4.2527,,,64.0,2.0,2.0,64.0
+language_modeling,mini_gpt_large,3.7846,,,128.0,4.0,4.0,128.0
+sentiment_analysis,tabularisai/multilingual-sentiment-analysis,,0.95,0.147,,,,
+sentiment_analysis,cardiffnlp/twitter-xlm-roberta-base-sentiment,,0.9,0.073,,,,
